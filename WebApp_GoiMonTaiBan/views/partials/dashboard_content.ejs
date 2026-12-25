@@ -1,0 +1,259 @@
+<% 
+    const stats = (data && data.stats) ? data.stats : {};
+    const chartData = stats.chart || { labels: [], revenues: [] };
+    const monthChartData = stats.monthChart || { labels: [], revenues: [] };
+
+    // Sinh danh sách dropdown Năm (ví dụ: từ 2024 đến năm hiện tại)
+    const currentY = new Date().getFullYear();
+    const years = [];
+    for(let i = 2024; i <= currentY + 1; i++) years.push(i);
+%>
+
+<div class="dashboard-container pt-3">
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 h-100 text-center d-flex flex-column justify-content-center" style="border-radius: 12px;">
+                <p class="text-muted mb-2 fw-bold" style="letter-spacing: 1px;">DOANH THU HÔM NAY</p>
+                <h3 class="fw-bold text-primary mb-0"><%= Number(stats.todayRevenue || 0).toLocaleString('vi-VN') %> đ</h3>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 h-100 text-center" style="border-radius: 12px;">
+                <p class="text-muted mb-2 fw-bold" style="letter-spacing: 1px;">DOANH THU THEO TUẦN</p>
+                <form action="/admin" method="GET" class="mb-2">
+                    <input type="hidden" name="tab" value="dashboard">
+                    <input type="hidden" name="week" value="<%= stats.selectedWeek %>">
+                    <input type="hidden" name="year" value="<%= stats.selectedYear %>">
+                    <input type="hidden" name="rev_month" value="<%= stats.selectedRevMonth %>">
+                    <input type="hidden" name="rev_year" value="<%= stats.selectedRevYear %>">
+                    
+                    <select name="rev_week" class="form-select form-select-sm mx-auto" style="width: auto; min-width: 180px;" onchange="this.form.submit()">
+                        <option value="">-- Chọn tuần --</option>
+                        <% (stats.weeksList || []).forEach(w => { %>
+                            <option value="<%= w.value %>" <%= stats.selectedRevWeek === w.value ? 'selected' : '' %>><%= w.label %></option>
+                        <% }) %>    
+                    </select>
+                </form>
+                <h3 class="fw-bold text-success mb-0"><%= Number(stats.weekRevenue || 0).toLocaleString('vi-VN') %> đ</h3>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card border-0 shadow-sm p-3 h-100 text-center" style="border-radius: 12px;">
+                <p class="text-muted mb-2 fw-bold" style="letter-spacing: 1px;">DOANH THU THEO THÁNG</p>
+                <form action="/admin" method="GET" class="mb-2 d-flex justify-content-center gap-2">
+                    <input type="hidden" name="tab" value="dashboard">
+                    <input type="hidden" name="week" value="<%= stats.selectedWeek %>">
+                    <input type="hidden" name="year" value="<%= stats.selectedYear %>">
+                    <input type="hidden" name="rev_week" value="<%= stats.selectedRevWeek %>">
+                    
+                    <select name="rev_month" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                        <% for(let m = 1; m <= 12; m++) { %>
+                            <option value="<%= m %>" <%= Number(stats.selectedRevMonth) === m ? 'selected' : '' %>>Tháng <%= m %></option>
+                        <% } %>
+                    </select>
+                    <select name="rev_year" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                        <% years.forEach(y => { %>
+                            <option value="<%= y %>" <%= Number(stats.selectedRevYear || currentY) === y ? 'selected' : '' %>><%= y %></option>
+                        <% }) %>
+                    </select>
+                </form>
+                <h3 class="fw-bold text-danger mb-0"><%= Number(stats.monthRevenue || 0).toLocaleString('vi-VN') %> đ</h3>
+            </div>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 12px;">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                    <h5 class="fw-bold mb-0 text-dark">Thống kê theo Tuần</h5>
+                    
+                    <div class="d-flex align-items-center">
+                        <select id="selectWeekly" class="form-select form-select-sm me-2" style="width: 140px;" onchange="updateChart('revenueChart', this.value)">
+                            <option value="line">Biểu đồ Đường</option>
+                            <option value="bar">Biểu đồ Cột</option>
+                        </select>
+
+                        <form action="/admin" method="GET" class="d-flex m-0">
+                            <input type="hidden" name="tab" value="dashboard">
+                            <input type="hidden" name="year" value="<%= stats.selectedYear %>">
+                            <input type="hidden" name="rev_week" value="<%= stats.selectedRevWeek %>">
+                            <input type="hidden" name="rev_month" value="<%= stats.selectedRevMonth %>">
+                            <input type="hidden" name="rev_year" value="<%= stats.selectedRevYear %>">
+                            
+                            <select name="week" class="form-select form-select-sm me-2" style="width: 210px;">
+                                <% (stats.weeksList || []).forEach(w => { %>
+                                    <option value="<%= w.value %>" <%= stats.selectedRevWeek === w.value ? 'selected' : '' %>><%= w.label %></option>
+                                <% }) %> 
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-sm px-3 fw-bold">Lọc</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="chart-wrapper" style="position: relative; height: 350px; width: 100%;">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 12px;">
+                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                    <h5 class="fw-bold mb-0 text-dark">Thống kê theo Năm</h5>
+
+                    <div class="d-flex align-items-center">
+                        <select id="selectYearly" class="form-select form-select-sm me-2" style="width: 140px;" onchange="updateChart('monthRevenueChart', this.value)">
+                            <option value="line">Biểu đồ Đường</option>
+                            <option value="bar" selected>Biểu đồ Cột</option>
+                        </select>
+
+                        <form action="/admin" method="GET" class="d-flex m-0">
+                            <input type="hidden" name="tab" value="dashboard">
+                            <input type="hidden" name="week" value="<%= stats.selectedWeek %>">
+                            <input type="hidden" name="rev_week" value="<%= stats.selectedRevWeek %>">
+                            <input type="hidden" name="rev_month" value="<%= stats.selectedRevMonth %>">
+                            <input type="hidden" name="rev_year" value="<%= stats.selectedRevYear %>">
+                            
+                            <select name="year" class="form-select form-select-sm me-2" style="width: 120px;">
+                                <% years.forEach(y => { %>
+                                    <option value="<%= y %>" <%= Number(stats.selectedYear) === y ? 'selected' : '' %>>Năm <%= y %></option>
+                                <% }) %>
+                            </select>
+                            <button type="submit" class="btn btn-success btn-sm px-3 fw-bold">Lọc</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="chart-wrapper" style="position: relative; height: 350px; width: 100%;">
+                    <canvas id="monthRevenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-8 col-md-10 mx-auto">
+            <div class="card border-0 shadow-sm p-3 h-100" style="border-radius: 12px;">
+                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-3">
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <span style="color: #f5365c;"></span> Top 5 Món Bán Chạy Nhất
+                    </h5>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="text-center" style="width: 20%; padding-bottom: 12px;">Xếp hạng</th>
+                                <th style="width: 50%; padding-bottom: 12px;">Tên món nước/đồ ăn</th>
+                                <th class="text-center" style="width: 30%; padding-bottom: 12px;">Số lượng đã bán</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <% if (topProducts && topProducts.length > 0) { %>
+                                <% topProducts.forEach((item, index) => { %>
+                                <tr>
+                                    <td class="text-center py-3">
+                                        <% if (index === 0) { %>
+                                            <span class="badge bg-warning text-dark fs-6 shadow-sm px-3 py-2">🥇 #1</span>
+                                        <% } else if (index === 1) { %>
+                                            <span class="badge bg-secondary fs-6 shadow-sm px-3 py-2">🥈 #2</span>
+                                        <% } else if (index === 2) { %>
+                                            <span class="badge fs-6 shadow-sm px-3 py-2" style="background-color: #cd7f32;">🥉 #3</span>
+                                        <% } else { %>
+                                            <span class="badge bg-light text-dark border fs-6 px-3 py-2">#<%= index + 1 %></span>
+                                        <% } %>
+                                    </td>
+                                    
+                                    <td class="fw-bold text-dark" style="font-size: 1.1rem;"><%= item.name %></td>
+                                    
+                                    <td class="text-center py-3">
+                                        <span class="badge rounded-pill px-4 py-2 shadow-sm" style="background-color: #5e72e4; font-size: 0.95rem;">
+                                            <%= item.total_sold %> ly
+                                        </span>
+                                    </td>
+                                </tr>
+                                <% }) %>
+                            <% } else { %>
+                                <tr>
+                                    <td colspan="3" class="text-center py-5 text-muted">
+                                        <i class="fs-4 mb-2 d-block">📦</i>
+                                        Chưa có dữ liệu bán hàng.
+                                    </td>
+                                </tr>
+                            <% } %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div>
+
+<div id="chartDataBridge" data-json='<%- JSON.stringify(chartData) %>' style="display:none;"></div>
+<div id="monthChartDataBridge" data-json='<%- JSON.stringify(monthChartData) %>' style="display:none;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // 1. Biến lưu trữ instance của biểu đồ để quản lý việc xóa/vẽ lại
+    const chartInstances = {};
+
+    function renderChart(canvasId, type) {
+    // 1. Hủy biểu đồ cũ nếu đã tồn tại
+    if (chartInstances[canvasId]) {
+        chartInstances[canvasId].destroy();
+    }
+
+    // 2. Lấy dữ liệu
+    const bridgeId = (canvasId === 'revenueChart') ? 'chartDataBridge' : 'monthChartDataBridge';
+    const bridge = document.getElementById(bridgeId);
+    if (!bridge) return;
+    const data = JSON.parse(bridge.dataset.json);
+    const ctx = document.getElementById(canvasId).getContext('2d');
+
+    // 3. Khởi tạo biểu đồ
+    chartInstances[canvasId] = new Chart(ctx, {
+        type: type, // Chỉ nhận 'bar' hoặc 'line'
+        data: {
+            labels: data.labels,
+            datasets: [{
+                label: 'Doanh thu (đ)',
+                data: data.revenues,
+                borderColor: '#5e72e4',
+                // Nếu là cột thì màu đặc, nếu là đường thì màu nền trong suốt
+                backgroundColor: (type === 'bar') ? '#5e72e4' : 'rgba(94,114,228,0.2)',
+                fill: (type === 'line'), // Chỉ fill màu nếu là biểu đồ đường
+                tension: 0.4,
+                borderWidth: 3,
+                pointRadius: 4,
+                borderRadius: (type === 'bar') ? 6 : 0 // Bo góc cho cột cho đẹp
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { top: 20, right: 20, bottom: 0, left: 10 } },
+            plugins: { legend: { display: false } },
+            scales: { 
+                y: { 
+                    beginAtZero: true, 
+                    ticks: { callback: (value) => value.toLocaleString('vi-VN') + ' đ' }
+                } 
+            }
+        }
+    });
+}
+
+    // 3. Hàm kích hoạt khi chọn lại loại biểu đồ
+    function updateChart(canvasId, type) {
+        renderChart(canvasId, type);
+    }
+
+    // 4. Khởi tạo mặc định khi trang web vừa tải xong
+    document.addEventListener("DOMContentLoaded", () => {
+        renderChart('revenueChart', 'line');        // Mặc định biểu đồ Tuần là Line
+        renderChart('monthRevenueChart', 'bar');    // Mặc định biểu đồ Năm là Bar
+    });
+</script>

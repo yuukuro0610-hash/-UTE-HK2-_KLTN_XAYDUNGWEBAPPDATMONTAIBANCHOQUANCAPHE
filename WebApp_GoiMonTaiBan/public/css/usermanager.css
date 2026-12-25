@@ -1,0 +1,157 @@
+/* Giao diện Card & Header */
+.modern-card { 
+    border-radius: 12px !important; 
+    border: none !important; 
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05) !important; 
+}
+
+.modern-card .card-header { 
+    border-bottom: 1px solid #f0f2f5 !important; 
+    padding: 20px !important; 
+    background-color: #fff !important; 
+    border-radius: 12px 12px 0 0 !important; 
+}
+
+/* Ghi đè cấu trúc bảng mặc định của Bootstrap */
+.modern-card .table-responsive {
+    background-color: #f8f9fa; /* Nền xám nhạt để làm nổi bật các hàng màu trắng */
+    border-radius: 0 0 12px 12px;
+    padding: 10px;
+}
+
+.modern-card .table { 
+    background: transparent !important; 
+    border-collapse: separate !important; 
+    border-spacing: 0 8px !important; 
+    margin-bottom: 0;
+}
+
+/* Header của bảng */
+.modern-card .table thead th { 
+    background-color: transparent !important; 
+    border: none !important; 
+    color: #6c757d !important; 
+    font-size: 0.85rem !important; 
+    text-transform: uppercase !important; 
+    font-weight: 600 !important; 
+    padding: 0 15px 10px 15px !important; 
+}
+
+/* Thiết kế hàng (Row) tách rời và có đổ bóng */
+.modern-card .table tbody tr { 
+    background-color: #fff !important; 
+    box-shadow: 0 2px 6px rgba(0,0,0,0.02) !important; 
+    transition: all 0.2s ease !important; 
+}
+
+.modern-card .table tbody tr:hover { 
+    transform: translateY(-2px) !important; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08) !important; 
+    background-color: #fff !important; /* Chặn hiệu ứng đổi màu hover mặc định của bảng */
+}
+
+/* Thiết kế viền và bo góc cho từng ô (Cell) */
+.modern-card .table tbody td { 
+    border-top: 1px solid #f8f9fa !important; 
+    border-bottom: 1px solid #f8f9fa !important; 
+    border-left: none !important;
+    border-right: none !important;
+    padding: 15px !important; 
+    vertical-align: middle !important; 
+}
+
+/* Bo góc cho ô đầu tiên và ô cuối cùng của mỗi hàng */
+.modern-card .table tbody td:first-child { 
+    border-left: 1px solid #f8f9fa !important; 
+    border-radius: 8px 0 0 8px !important; 
+}
+
+.modern-card .table tbody td:last-child { 
+    border-right: 1px solid #f8f9fa !important; 
+    border-radius: 0 8px 8px 0 !important; 
+}
+/* =========================================
+   DESIGN CHO POPUP (BOOTSTRAP MODAL)
+========================================= */
+.modal-content {
+    border-radius: 16px !important;
+    border: none !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1) !important;
+}
+
+.modal-header {
+    background-color: #f8f9fa !important;
+    border-bottom: none !important;
+    border-radius: 16px 16px 0 0 !important;
+    padding: 20px 24px !important;
+}
+
+.modal-body {
+    padding: 24px !important;
+}
+
+.modal-footer {
+    border-top: none !important;
+    padding: 0 24px 24px !important;
+    background-color: transparent !important;
+}
+
+/* Design các ô nhập liệu bên trong Popup */
+.modal-body .form-control, 
+.modal-body .form-select {
+    border-radius: 10px !important;
+    background-color: #f4f6f9 !important;
+    border: 1px solid transparent !important;
+    padding: 10px 15px !important;
+    transition: all 0.3s ease !important;
+}
+
+.modal-body .form-control:focus, 
+.modal-body .form-select:focus {
+    background-color: #fff !important;
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1) !important;
+}
+
+/* =========================================
+   DESIGN CHO THÔNG BÁO (SWEETALERT2)
+========================================= */
+div:where(.swal2-container) div:where(.swal2-popup) {
+    border-radius: 16px !important;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1) !important;
+    padding: 1.5em !important;
+}
+
+div:where(.swal2-container) h2:where(.swal2-title) {
+    font-size: 1.4em !important;
+    color: #2c3e50 !important;
+    font-weight: 700 !important;
+}
+
+/* Nút bấm trong SweetAlert */
+div:where(.swal2-container) button:where(.swal2-styled) {
+    border-radius: 8px !important;
+    padding: 10px 24px !important;
+    font-weight: 600 !important;
+    transition: all 0.2s ease !important;
+}
+
+div:where(.swal2-container) button:where(.swal2-styled):hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1) !important;
+}
+
+/* Input trong SweetAlert (như lúc nhập mật khẩu mới) */
+div:where(.swal2-container) input:where(.swal2-input),
+div:where(.swal2-container) select:where(.swal2-select) {
+    border-radius: 10px !important;
+    background-color: #f4f6f9 !important;
+    border: 1px solid #dee2e6 !important;
+    box-shadow: none !important;
+}
+
+div:where(.swal2-container) input:where(.swal2-input):focus {
+    border-color: #0d6efd !important;
+    box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.1) !important;
+    background-color: #fff !important;
+}
