@@ -1,7 +1,7 @@
 ----------------- Thông tin đề tài --------------------
 Tên đề tài: Xây Dựng Web App Đặt Món Tại Bàn Cho Quán Cà Phê
 GVHD: Trần Quang Khải
-GVPB: Huỳnh Xuân Phụng 
+GVPB: Võ Văn Phúc
 Lớp học phần: KLTN_2026 
 Năm học: HK1/2026-2027 
 --------------------------------------------------------
