@@ -1,0 +1,104 @@
+/* ĐỊNH NGHĨA BIẾN MÀU CHỦ ĐẠO (Variables) */
+:root {
+    --bg-dark-coffee: #1a1412; /* Màu đen nâu của cafe đậm */
+    --text-coffee-light: #d1b199; /* Màu nâu sữa nhạt cho chữ nhấn mạnh */
+    --coffee-brown-dark: #6f4e37; /* Màu nâu cafe chuẩn */
+    --coffee-brown-light: #a67c52;
+    --text-light-custom: #f1e4dc;
+}
+
+/* ĐỊNH DẠNG CHUNG */
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #faf6f3; /* Màu nền trắng sữa nhẹ nhàng */
+    color: #333;
+}
+
+/* CUSTOM CÁC LỚP TIỆN ÍCH Bootstrap */
+.bg-dark-coffee {
+    background-color: var(--bg-dark-coffee) !important;
+}
+
+.text-dark-coffee {
+    color: var(--bg-dark-coffee) !important;
+}
+
+.text-coffee-light {
+    color: var(--text-coffee-light) !important;
+}
+
+.text-coffee-dark {
+    color: var(--coffee-brown-dark) !important;
+}
+
+.btn-coffee-dark {
+    background-color: var(--coffee-brown-dark);
+    color: white;
+    border: none;
+}
+.btn-coffee-dark:hover {
+    background-color: var(--coffee-brown-light);
+    color: white;
+}
+
+.divider {
+    height: 3px;
+    width: 60px;
+    margin-top: 10px;
+}
+
+/* PHẦN HERO BANNER (Đầu trang) */
+.hero-section {
+    position: relative;
+    height: 80vh; /* Chiều cao chiếm 80% màn hình */
+    /* Bạn cần thay đường dẫn ảnh nền thật của bạn */
+    background-image: url('/images/hero_bg.jpg'); 
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed; /* Tạo hiệu ứng cuộn đẹp (parallax) */
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    /* Lớp phủ màu đen mờ để làm nổi bật chữ */
+    background: rgba(0, 0, 0, 0.5); 
+    z-index: 0;
+}
+
+/* ĐỊNH DẠNG CARD SẢN PHẨM (Menu) */
+.product-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    border-radius: 15px !important;
+}
+
+.product-card:hover {
+    /* Hiệu ứng bay lên khi di chuột vào */
+    transform: translateY(-8px);
+    box-shadow: 0 10px 25px rgba(111, 78, 55, 0.2) !important;
+}
+
+.product-img-container {
+    height: 150px;
+    overflow: hidden;
+}
+
+.product-img {
+    height: 100%;
+    object-fit: cover; /* Đảm bảo ảnh không bị méo */
+    transition: transform 0.5s ease;
+}
+
+.product-card:hover .product-img {
+    /* Hiệu ứng phóng to nhẹ ảnh khi hover */
+    transform: scale(1.1);
+}
+
+/* SỬA ĐỔI THANH THANH TOÁN Mobile */
+.fixed-bottom {
+    z-index: 1050; /* Đảm bảo luôn nằm trên cùng */
+}
+
+/* Các lớp tiện ích phụ */
+.z-index-1 { z-index: 1 !important; }
+.z-index-2 { z-index: 2 !important; }

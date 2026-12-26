@@ -1,0 +1,16 @@
+/* CSS Custom cho UI mượt mà hơn */
+    .modern-card { border-radius: 12px; border: none; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+    .modern-header { border-bottom: 1px solid #f0f2f5; padding: 20px; background-color: #fff; border-radius: 12px 12px 0 0; }
+    .table-modern { background: #fff; border-collapse: separate; border-spacing: 0 8px; }
+    .table-modern thead th { background-color: #f8f9fa; border: none; color: #6c757d; font-size: 0.85rem; text-transform: uppercase; font-weight: 600; padding: 15px; }
+    .table-modern tbody tr { box-shadow: 0 2px 6px rgba(0,0,0,0.02); transition: all 0.2s; }
+    .table-modern tbody tr:hover { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+    .table-modern tbody td { border-top: 1px solid #f8f9fa; border-bottom: 1px solid #f8f9fa; padding: 15px; vertical-align: middle; }
+    .table-modern tbody td:first-child { border-left: 1px solid #f8f9fa; border-radius: 8px 0 0 8px; }
+    .table-modern tbody td:last-child { border-right: 1px solid #f8f9fa; border-radius: 0 8px 8px 0; }
+    
+    .product-img-wrapper img { width: 45px; height: 45px; border-radius: 8px; object-fit: cover; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    .price-column { font-weight: 600; color: #2d3436; }
+    
+    .img-upload-zone { border: 2px dashed #dee2e6; border-radius: 10px; padding: 20px; text-align: center; background: #f8f9fa; transition: 0.3s; cursor: pointer; }
+    .img-upload-zone:hover { border-color: #0d6efd; background: #f1f6ff; }

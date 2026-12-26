@@ -1,0 +1,261 @@
+<link rel="stylesheet" href="/css/usermanager.css">
+<div class="container-fluid p-0">
+    <div class="card modern-card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-bottom-0 pt-4 pb-0 px-4 d-flex justify-content-between align-items-center">
+            <h5 class="m-0 font-weight-bold" style="color: #2c3e50;">
+                <i class="fas fa-users me-2 text-primary"></i> DANH SÁCH TÀI KHOẢN
+            </h5>
+            <button class="btn btn-primary px-4 fw-semibold rounded-3" onclick="openUserModal()">
+                <i class="fas fa-plus me-2"></i>Thêm Nhân Viên
+            </button>
+        </div>
+        <div class="card-body p-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light text-muted">
+                        <tr>
+                            <th>Tên đăng nhập</th>
+                            <th>Họ và tên</th>
+                            <th>Vai trò (Quyền)</th>
+                            <th class="text-center">Trạng thái</th> <th class="text-center">Thao tác</th>   </tr>
+                    </thead>
+                    <tbody>
+                        <% if (users && users.length > 0) { %>
+                            <% users.forEach(user => { %>
+                                <tr>
+                                    <td><span class="fw-bold text-dark"><%= user.username %></span></td>
+                                    <td><%= user.full_name %></td>
+                                    <td>
+                                        <span class="badge rounded-pill <%= user.role === 'admin' ? 'bg-danger' : 'bg-info text-dark' %> px-3 py-2">
+                                            <i class="fas <%= user.role === 'admin' ? 'fa-user-shield' : 'fa-user' %> me-1"></i>
+                                            <%= user.role === 'admin' ? 'Quản lý (Admin)' : 'Nhân viên (Staff)' %>
+                                        </span>
+                                    </td>
+                                    
+                                    <td class="text-center">
+                                        <% if (typeof username !== 'undefined' && user.username === username) { %>
+                                            <div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
+                                                <input class="form-check-input fs-5 m-0" type="checkbox" checked disabled title="Bạn không thể tự khóa chính mình">
+                                                <span class="badge bg-success ms-2">Đang hoạt động</span>
+                                            </div>
+                                        <% } else { %>
+                                            <div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
+                                                <input class="form-check-input fs-5 m-0" style="cursor: pointer;" type="checkbox" role="switch" 
+                                                    <%= user.is_active ? 'checked' : '' %> 
+                                                    onchange="toggleUserStatus('<%= user.id %>', this.checked)"
+                                                    title="<%= user.is_active ? 'Bấm để Khóa tài khoản' : 'Bấm để Mở khóa' %>">
+                                                <span class="badge <%= user.is_active ? 'bg-success' : 'bg-secondary' %> ms-2">
+                                                    <%= user.is_active ? 'Đang hoạt động' : 'Đã khóa' %>
+                                                </span>
+                                            </div>
+                                        <% } %>
+                                    </td>
+
+                                    <td class="text-center">
+                                        <button class="btn btn-sm btn-light text-warning shadow-sm me-2" onclick="resetPassword('<%= user.id %>', '<%= user.username %>')" title="Reset mật khẩu">
+                                            <i class="fas fa-key"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-light text-success shadow-sm me-2" onclick="changePassword('<%= user.id %>', '<%= user.username %>')" title="Đặt mật khẩu mới">
+                                            <i class="fas fa-user-lock"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-light text-primary shadow-sm" onclick="editUserRole('<%= user.id %>', '<%= user.username %>', '<%= user.role %>')" title="Đổi quyền hạn">
+                                            <i class="fas fa-user-edit"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else { %>
+                            <tr><td colspan="5" class="text-center py-4 text-muted">Chưa có dữ liệu nhân viên.</td></tr>
+                        <% } %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="userModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-header bg-light border-bottom-0">
+                <h5 class="modal-title fw-bold text-dark"><i class="fas fa-user-plus me-2 text-primary"></i> Cấp tài khoản mới</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form id="userForm">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-muted small">Tên đăng nhập (Username) <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-light border-0" id="newUsername" required placeholder="VD: nhanvien01">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold text-muted small">Họ và tên <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control bg-light border-0" id="newFullName" required placeholder="VD: Nguyễn Văn A">
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold text-muted small">Quyền hạn <span class="text-danger">*</span></label>
+                        <select class="form-select bg-light border-0" id="newRole">
+                            <option value="staff">Nhân viên (Staff) - Chỉ vận hành</option>
+                            <option value="admin">Quản lý (Admin) - Toàn quyền</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-info py-2 mb-0" style="font-size: 0.85rem;">
+                        <i class="fas fa-info-circle me-1"></i> Mật khẩu mặc định sẽ là <b>123456</b>. Nhân viên có thể liên hệ admin để đổi mật khẩu.
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer border-top-0 px-4 pb-4">
+                <button type="button" class="btn btn-light fw-semibold" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary fw-bold px-4" onclick="saveUser()">Tạo tài khoản</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // Biến lưu trữ Modal
+    let uModal;
+
+    // 1. Hàm mở Popup Thêm Nhân Viên (Đã sửa lại cách khởi tạo an toàn)
+    function openUserModal() {
+        // Kiểm tra nếu chưa khởi tạo thì mới khởi tạo
+        if (!uModal) {
+            uModal = new bootstrap.Modal(document.getElementById('userModal'));
+        }
+        document.getElementById('userForm').reset();
+        uModal.show();
+    }
+
+    // 2. Hàm Lưu Nhân Viên Mới
+    async function saveUser() {
+        const username = document.getElementById('newUsername').value.trim();
+        const fullName = document.getElementById('newFullName').value.trim();
+        const role = document.getElementById('newRole').value;
+        
+        if (!username || !fullName) {
+            Swal.fire('Lỗi', 'Vui lòng nhập đầy đủ thông tin!', 'warning');
+            return;
+        }
+        
+        try {
+            const res = await fetch('/admin/users/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, full_name: fullName, role })
+            });
+            const result = await res.json().catch(() => ({}));
+            
+            if (res.ok) {
+                await Swal.fire('Thành công', 'Tạo tài khoản mới thành công!', 'success');
+                location.reload();
+            } else {
+                Swal.fire('Thất bại', result.message || 'Tên đăng nhập đã tồn tại!', 'error');
+            }
+        } catch (err) {
+            Swal.fire('Lỗi', 'Mất kết nối tới Server', 'error');
+        }
+    }
+
+    // 3. Hàm Đổi Quyền Hạn
+    function editUserRole(id, username, currentRole) {
+        Swal.fire({
+            title: `Đổi quyền: ${username}`,
+            input: 'select',
+            inputOptions: { 'staff': 'Nhân viên (Staff)', 'admin': 'Quản lý (Admin)' },
+            inputValue: currentRole,
+            showCancelButton: true,
+            confirmButtonText: 'Lưu thay đổi',
+            cancelButtonText: 'Hủy'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const res = await fetch(`/admin/users/update-role/${id}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ role: result.value })
+                    });
+                    if (res.ok) location.reload();
+                    else Swal.fire('Lỗi', 'Không thể cập nhật quyền', 'error');
+                } catch(e) { Swal.fire('Lỗi', 'Hệ thống gián đoạn', 'error'); }
+            }
+        });
+    }
+
+    // 4. Hàm Reset Mật Khẩu
+    function resetPassword(id, username) {
+        Swal.fire({
+            title: 'Reset mật khẩu?',
+            text: `Mật khẩu của tài khoản "${username}" sẽ được đặt lại thành 123456.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ffc107',
+            confirmButtonText: 'Đồng ý Reset',
+            cancelButtonText: 'Hủy'
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const res = await fetch(`/admin/users/reset-password/${id}`, { method: 'POST' });
+                    if (res.ok) Swal.fire('Thành công', 'Đã reset mật khẩu về 123456', 'success');
+                    else Swal.fire('Lỗi', 'Không thể reset mật khẩu', 'error');
+                } catch(e) { Swal.fire('Lỗi', 'Hệ thống gián đoạn', 'error'); }
+            }
+        });
+    }
+    // 5. Hàm mở popup nhập mật khẩu mới và gửi lên Server
+    function changePassword(id, username) {
+        Swal.fire({
+            title: `Đổi mật khẩu cho: ${username}`,
+            input: 'password',
+            inputLabel: 'Nhập mật khẩu mới',
+            inputPlaceholder: 'Ít nhất 6 ký tự...',
+            inputAttributes: { autocapitalize: 'off', autocorrect: 'off' },
+            showCancelButton: true,
+            confirmButtonText: 'Cập nhật',
+            cancelButtonText: 'Hủy',
+            confirmButtonColor: '#635BFF',
+            inputValidator: (value) => {
+                if (!value || value.trim().length < 6) {
+                    return 'Mật khẩu phải có ít nhất 6 ký tự!';
+                }
+            }
+        }).then(async (result) => {
+            if (result.isConfirmed) {
+                try {
+                    const res = await fetch(`/admin/users/change-password/${id}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ password: result.value.trim() })
+                    });
+                    if (res.ok) {
+                        Swal.fire('Thành công', 'Đã đổi mật khẩu mới!', 'success');
+                    } else {
+                        Swal.fire('Lỗi', 'Không thể đổi mật khẩu', 'error');
+                    }
+                } catch(e) { 
+                    Swal.fire('Lỗi', 'Hệ thống gián đoạn', 'error'); 
+                }
+            }
+        });
+    }
+    //6. Hàm xử lý khi gạt công tắc Trạng thái
+    async function toggleUserStatus(id, isActive) {
+        try {
+            const res = await fetch(`/admin/users/toggle-status/${id}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ is_active: isActive ? 1 : 0 })
+            });
+            const result = await res.json().catch(() => ({}));
+            
+            if (!res.ok) {
+                // Nếu lỗi (ví dụ tự khóa chính mình), thông báo và load lại trang để trả lại trạng thái cũ
+                Swal.fire('Thất bại', result.message || 'Không thể cập nhật trạng thái', 'error');
+                setTimeout(() => location.reload(), 1500);
+            }
+        } catch (err) {
+            Swal.fire('Lỗi', 'Mất kết nối tới máy chủ', 'error');
+            setTimeout(() => location.reload(), 1500);
+        }
+    }
+</script>

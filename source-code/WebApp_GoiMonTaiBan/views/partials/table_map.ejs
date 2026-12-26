@@ -1,0 +1,482 @@
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center">
+      <h5 class="fw-bold mb-0">Đơn mang về từ kiosk</h5>
+      <div class="form-check form-switch fs-5 mb-0">
+        <input class="form-check-input" type="checkbox" id="kioskSwitch">
+        <label class="form-check-label" for="kioskSwitch" id="kioskLabel">Kiosk</label>
+      </div>
+    </div>
+    <div class="row g-3 mt-1" id="kioskOrders"></div>
+  </div>
+</div>
+<script>
+(() => {
+  const box = document.getElementById('kioskOrders');
+  const sw = document.getElementById('kioskSwitch');
+  const esc = t => String(t).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+
+  async function load() {
+    const r = await fetch('/admin/kiosk/orders');
+    if (!r.ok) return;
+    const data = await r.json();
+    sw.checked = data.open;
+    document.getElementById('kioskLabel').textContent = data.open ? 'Kiosk đang mở' : 'Kiosk đang tắt';
+    box.innerHTML = data.orders.map(o => `
+      <div class="col-md-4 col-xl-3"><div class="border rounded-3 p-3 h-100 d-flex flex-column">
+        <div class="fw-bold fs-5">Đơn #${o.id}</div>
+        ${o.items.map(i => `<div class="border-top py-2"><b>${i.quantity} × ${esc(i.name)}</b>
+          <div class="small text-muted">${i.size === 'N/A' ? '' : `Size ${i.size}, đường ${i.sugar}, đá: ${i.ice}`}
+          ${i.toppings ? '<br>+ ' + esc(i.toppings) : ''}</div></div>`).join('')}
+        <div class="mt-auto fw-bold mb-2">${Number(o.total).toLocaleString('vi-VN')} đ</div>
+        ${o.paid ? '<span class="text-success">Đã thu tiền</span>' : `<button class="btn btn-outline-success mb-2" data-id="${o.id}" data-act="paid">Đã thu tiền</button>`}
+        ${o.status === 'đang chờ' ? `<button class="btn btn-warning" data-id="${o.id}" data-act="done">Đã làm xong</button>` : '<span class="text-success">Đã làm xong</span>'}
+      </div></div>`).join('') || '<div class="text-muted">Chưa có đơn nào.</div>';
+  }
+
+  box.onclick = async e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    b.disabled = true;
+    await fetch(`/admin/kiosk/orders/${b.dataset.id}/${b.dataset.act}`, { method: 'POST' });
+    load();
+  };
+  sw.onchange = async () => {
+    await fetch('/admin/kiosk/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ open: sw.checked }) });
+    load();
+  };
+  load();
+  setInterval(load, 4000);
+})();
+</script>
+
+<% if (currentTab === 'tables') { %>
+<div class="row g-4">
+    
+    <% data.tables.forEach(table => { 
+        const status = table.status ? table.status.toLowerCase() : '';
+        const isAvailable = (status === 'trống' || status === 'available');
+        
+        const cardClass = isAvailable ? 'table-available' : 'table-occupied';
+        const badgeClass = isAvailable ? 'badge-available' : 'badge-occupied';
+        const statusText = isAvailable ? 'Trống' : 'Đang có khách';
+    %>
+    
+        <div class="col-12 col-md-6 col-lg-3">
+            <div class="card h-100 rounded-4 transition-hover table-card <%= cardClass %>">
+                
+                <% if (!isAvailable) { %>
+                    <div id="bell-table-<%= table.id %>" class="table-bell-badge" onclick="stopTableBell('<%= table.id %>')" title="Bấm để tắt chuông">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                <% } %>
+
+                <div class="card-body text-center p-4 rounded-top-4">
+                    <h4 class="fw-bold mb-2 table-title">Bàn <%= table.table_number %></h4>
+                    
+                    <span class="badge <%= badgeClass %> px-3 py-2 rounded-pill fw-normal" style="font-size: 0.85rem;">
+                        <%= statusText %>
+                    </span>
+                    
+                    <% if (!isAvailable && table.total_amount) { %>
+                        <div class="mt-3 fw-bold fs-5 amount-text">
+                            <i class="fas fa-file-invoice-dollar me-1"></i> 
+                            <%= Number(table.total_amount).toLocaleString('vi-VN') %> đ
+                        </div>
+                    <% } %>
+                </div>
+                
+                <div class="card-footer bg-transparent border-top-0 p-3 text-center rounded-bottom-4">
+                    <% if (isAvailable) { %>
+                        <button onclick="generateQR('<%= table.id %>', '<%= table.table_number %>')" class="btn btn-create-qr w-100 rounded-pill fw-bold py-2" data-bs-toggle="modal" data-bs-target="#qrModal">
+                            <i class="fas fa-qrcode me-2"></i> Tạo QR
+                        </button>
+                    <% } else { %>
+                        <div class="d-flex gap-2 mb-2">
+                            <button onclick="loadStaffOrderData('<%= table.id %>', '<%= table.table_number %>')" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#staffOrderModal" 
+                                    class="btn btn-order flex-grow-1 rounded-pill fw-bold py-2 shadow-sm">
+                                Order
+                            </button>
+                            
+                            <button onclick="clearTable('<%= table.id %>')" class="btn btn-clear flex-grow-1 rounded-pill fw-bold py-2">
+                                Trả bàn
+                            </button>
+                        </div>
+                        
+                        <button onclick="reprintQR('<%= table.id %>', '<%= table.table_number %>')" 
+                                class="btn btn-reprint w-100 rounded-pill fw-bold py-1" 
+                                style="font-size: 0.9rem;"> 
+                            <i class="fas fa-print me-2"></i> In lại QR
+                        </button>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    <% }) %>
+</div>
+
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark">Mã QR Gọi Món</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body text-center pb-4">
+                <h3 class="text-dark fw-bold mb-2" id="qrTableName">Bàn --</h3>
+                <p class="text-muted small mb-4">Khách dùng điện thoại quét mã này để gọi món</p>
+                
+                <div class="p-3 bg-light rounded-3 d-inline-block mb-4 border border-secondary border-opacity-25">
+                    <img id="qrCodeImage" src="" alt="QR Code" style="width: 200px; height: 200px; display: none;">
+                    <div id="qrLoading" class="spinner-border text-dark my-5" role="status">
+                        <span class="visually-hidden">Đang tạo mã...</span>
+                    </div>
+                </div>
+                
+                <div>
+                    <button id="btnConfirmOpen" onclick="confirmPrintAndOccupy()" class="btn btn-order px-4 py-2 rounded-pill fw-bold text-white">
+                        <i class="fas fa-check-circle me-2"></i> Xác nhận In & Mở bàn
+                    </button>
+                    <button id="btnReprintOnly" onclick="printQRCodeOnly()" class="btn btn-reprint px-4 py-2 rounded-pill fw-bold" style="display: none;">
+                        <i class="fas fa-print me-2"></i> Xác nhận in mã QR
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="staffOrderModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-bottom-0 pb-0">
+                <h5 class="modal-title fw-bold text-dark" id="staffOrderModalTitle">Chi tiết Order - Bàn --</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body pb-4" style="background-color: #f8f9fa; border-radius: 0 0 16px 16px;">
+                <div id="staffOrderLoading" class="text-center my-5" style="display: none;">
+                    <div class="spinner-border text-dark" role="status"></div>
+                    <p class="mt-2 text-muted">Đang tải dữ liệu đơn hàng...</p>
+                </div>
+                <div id="staffOrderContent"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- PHẦN THÊM: kiểm tra thông báo khách báo đã chuyển khoản -->
+<script>
+async function checkPaymentRequests() {
+        try {
+            const response = await fetch('/admin/api/payment-requests');
+
+            if (!response.ok) {
+                console.error('API yêu cầu thanh toán trả về lỗi:', response.status);
+                return;
+            }
+
+            const data = await response.json();
+            const requests = data.requests || [];
+
+            const currentRequests = new Set(
+                requests.map(request =>
+                    `${request.table_id}:${request.order_ids}`
+                )
+            );
+
+            requests.forEach(request => {
+                const requestKey =
+                    `${request.table_id}:${request.order_ids}`;
+
+                if (!knownPaymentRequests.has(requestKey)) {
+                    alert(
+                        `Bàn ${request.table_number} báo đã chuyển khoản ` +
+                        `${Number(request.total_amount).toLocaleString('vi-VN')} đ. ` +
+                        `Vui lòng kiểm tra giao dịch VNPAY.`
+                    );
+                }
+            });
+
+            knownPaymentRequests = currentRequests;
+        } catch (err) {
+            console.error('Lỗi kiểm tra yêu cầu thanh toán:', err);
+        }
+    }
+    checkPaymentRequests();
+    setInterval(checkPaymentRequests, 3000);
+</script>
+<!-- HẾT PHẦN THÊM -->
+
+<script src="/js/qr-code.js"></script>
+
+<script>
+    function loadStaffOrderData(tableId, tableNumber) {
+        document.getElementById('staffOrderModalTitle').innerText = 'Chi tiết Order - Bàn ' + tableNumber;
+        document.getElementById('staffOrderContent').innerHTML = '';
+        document.getElementById('staffOrderLoading').style.display = 'block';
+
+        fetch('/api/dashboard/table-orders/' + tableId)
+            .then(res => res.json())
+            .then(data => {
+                document.getElementById('staffOrderLoading').style.display = 'none';
+                
+                if (!data.success || data.orders.length === 0) {
+                    document.getElementById('staffOrderContent').innerHTML = `
+                        <div class="text-center p-5 bg-white rounded-4 shadow-sm">
+                            <h4 class="text-muted">Bàn này chưa gọi món</h4>
+                        </div>`;
+                    return;
+                }
+
+                let html = '';
+                data.orders.forEach(order => {
+                    html += `
+                        <div class="card mb-3 border-0 shadow-sm rounded-4 overflow-hidden">
+                            <div class="card-header text-white fw-bold d-flex justify-content-between align-items-center py-3" style="background-color: var(--theme-orange);">
+                                <span><i class="fas fa-receipt me-2"></i> Mã Hóa Đơn: #${order.id}</span>
+                                <span class="badge bg-white text-dark fs-6">${Number(order.total_amount).toLocaleString('vi-VN')} đ</span>
+                            </div>
+                            <ul class="list-group list-group-flush">
+                    `;
+                    
+                    if(order.items && order.items.length > 0) {
+                        order.items.forEach(item => {
+                            let metaHtml = `<i class="fas fa-coffee me-1"></i> Size: ${item.selected_size}`;
+                            if (item.sweetness_level) metaHtml += ` | Đường: ${item.sweetness_level}`;
+                            if (item.ice_level) metaHtml += ` | Đá: ${item.ice_level}`;
+
+                            let toppingHtml = '';
+                            if (item.toppings && item.toppings.length > 0) {
+                                toppingHtml = `<br><span style="color: var(--theme-orange);"><i class="fas fa-plus-circle me-1"></i> ${item.toppings.join(', ')}</span>`;
+                            }
+
+                            html += `
+                                <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                    <div>
+                                        <h6 class="mb-1 fw-bold text-dark">${item.name} <span class="badge bg-warning text-dark ms-1">x${item.quantity}</span></h6>
+                                        <small class="text-muted d-block mt-1" style="line-height: 1.6;">
+                                            ${metaHtml}
+                                            ${toppingHtml}
+                                        </small>
+                                    </div>
+                                    <div class="d-flex align-items-center justify-content-end" style="min-width: 140px;">
+                                        <label class="me-2 fw-bold" style="font-size: 0.85rem; cursor: pointer; color: ${item.status === 'đã phục vụ' ? '#20bf6b' : '#eb4d4b'};" for="switch_${item.id}">
+                                            ${item.status === 'đã phục vụ' ? 'Đã phục vụ' : 'Đang chờ'}
+                                        </label>
+                                        <div class="form-check form-switch mb-0" style="font-size: 1.5rem;">
+                                            <input class="form-check-input custom-switch shadow-none" type="checkbox" role="switch" id="switch_${item.id}"
+                                                style="cursor: pointer;" ${item.status === 'đã phục vụ' ? 'checked' : ''}
+                                                onchange="updateItemStatus(${item.id}, this.checked ? 'đã phục vụ' : 'đang chờ', '${tableId}', '${tableNumber}')">
+                                        </div>
+                                    </div>
+                                </li>
+                            `;
+                        });
+                    }
+                    html += `</ul></div>`;
+                });
+                
+                document.getElementById('staffOrderContent').innerHTML = html;
+            })
+            .catch(err => {
+                console.error("Lỗi Fetch Data:", err);
+                document.getElementById('staffOrderLoading').style.display = 'none';
+                document.getElementById('staffOrderContent').innerHTML = '<p class="text-center text-danger my-4">Lỗi kết nối API!</p>';
+            });
+    }
+
+    function updateItemStatus(detailId, newStatus, tableId, tableNumber) {
+        fetch('/api/dashboard/update-item-status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ detailId: detailId, newStatus: newStatus })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                loadStaffOrderData(tableId, tableNumber); 
+            } else {
+                alert('Cập nhật thất bại!');
+            }
+        });
+    }
+
+    function stopTableBell(tableId) {
+        const bellElement = document.getElementById('bell-table-' + tableId);
+        if (bellElement) {
+            bellElement.classList.remove('is-ringing');
+        }
+
+        // Gọi đúng API admin/api/clear-call của bạn
+        fetch('/admin/api/clear-call', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tableId: tableId })
+        })
+        .then(res => res.json())
+        .catch(err => console.error("Lỗi xóa chuông:", err));
+    }
+
+    // Vòng lặp tự động hỏi thăm Server mỗi 2 giây để bật chuông đỏ
+    setInterval(() => {
+        fetch('/admin/api/check-calls')
+            .then(res => res.json())
+            .then(data => {
+                if (data.calls && Array.isArray(data.calls)) {
+                    const allBells = document.querySelectorAll('.table-bell-badge');
+                    allBells.forEach(bell => {
+                        const tId = bell.id.replace('bell-table-', '');
+                        
+                        if (data.calls.map(String).includes(tId)) {
+                            bell.classList.add('is-ringing');
+                        } else {
+                            bell.classList.remove('is-ringing');
+                        }
+                    });
+                }
+            })
+            .catch(err => console.error("Lỗi kiểm tra danh sách chuông:", err));
+    }, 2000);
+
+    // Hàm khởi tạo một đơn mang về MỚI HOÀN TOÀN
+    function startNewTakeAwayOrder(tableId) {
+        // Xóa sạch bộ nhớ
+        localStorage.clear(); // Xóa sạch tất cả localStorage của domain này luôn cho an toàn
+        
+        // Thêm tham số ?t=... để trình duyệt bắt buộc tải lại file JS mới, tránh cache
+        window.location.href = '/chon-mon?table=' + tableId + '&t=' + new Date().getTime();
+    }
+</script>
+
+<style>
+    /* KHAI BÁO MÀU CAM CHỦ ĐẠO TỪ VIEW ORDER CỦA BẠN */
+    :root {
+        --theme-orange: #ff9f1a;
+        --theme-orange-hover: #e68a00;
+        --theme-orange-light: #fff8f0;
+    }
+
+    /* Hiệu ứng nhấc lên khi trỏ chuột */
+    .transition-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; }
+    .transition-hover:hover { transform: translateY(-6px); box-shadow: 0 12px 24px rgba(0,0,0,0.12) !important; }
+    
+    /* GIAO DIỆN BẢN ĐỒ BÀN MỚI */
+    .table-card { border: 2px solid transparent; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.04); }
+    .table-card .table-title { color: #2d3436; }
+    
+    /* Trạng thái Trống */
+    .table-available { border-color: #f1f2f6; }
+    .badge-available { background-color: #f1f2f6; color: #636e72; }
+    .btn-create-qr { background-color: #fff; color: #2d3436; border: 1px solid #dfe6e9; }
+    .btn-create-qr:hover { background-color: #f1f2f6; border-color: #b2bec3; }
+
+    /* Trạng thái Đang có khách (Tone Cam) */
+    .table-occupied { 
+        border-color: var(--theme-orange); 
+        box-shadow: 0 6px 16px rgba(255, 159, 26, 0.15); 
+        background-color: var(--theme-orange-light); 
+    }
+    .table-occupied .amount-text { color: var(--theme-orange); }
+    .badge-occupied { background-color: var(--theme-orange); color: #fff; }
+    
+    /* Nút bấm thiết kế lại */
+    .btn-order { background-color: var(--theme-orange); color: #fff; border: none; }
+    .btn-order:hover { background-color: var(--theme-orange-hover); color: #fff; }
+    .btn-clear { background-color: #fff; color: #eb4d4b; border: 1px solid #eb4d4b; }
+    .btn-clear:hover { background-color: #eb4d4b; color: #fff; }
+    .btn-reprint { background-color: transparent; color: #636e72; border: 1px solid #dfe6e9; }
+    .btn-reprint:hover { background-color: #fff; color: #2d3436; border-color: #b2bec3;}
+
+    /* Giữ nguyên nút Switch xanh */
+    .custom-switch:checked {
+        background-color: #20bf6b !important;
+        border-color: #20bf6b !important;
+    }
+
+    /* CSS CHO CHUÔNG TẠI BÀN */
+    .table-card { position: relative; }
+    
+    .table-bell-badge {
+        position: absolute;
+        top: -12px;
+        right: -12px;
+        background-color: #eb4d4b;
+        color: white;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        box-shadow: 0 4px 10px rgba(235, 77, 75, 0.5);
+        cursor: pointer;
+        z-index: 10;
+        opacity: 0;
+        visibility: hidden;
+        transition: 0.3s ease;
+    }
+
+    /* Khi chuông được kích hoạt */
+    .table-bell-badge.is-ringing {
+        opacity: 1;
+        visibility: visible;
+        animation: ring-animation 0.5s infinite ease-in-out alternate;
+    }
+
+    /* Hiệu ứng rung chuông */
+    @keyframes ring-animation {
+        0% { transform: rotate(0deg) scale(1); }
+        20% { transform: rotate(15deg) scale(1.1); }
+        40% { transform: rotate(-15deg) scale(1.1); }
+        60% { transform: rotate(20deg) scale(1.1); }
+        80% { transform: rotate(-20deg) scale(1.1); }
+        100% { transform: rotate(0deg) scale(1); }
+    }
+</style>
+<% } %>
+<!-- In mã QR của bàn -->
+<style>
+    #qrTicket { display: none; }
+    @media print {
+        body.printing-qr > * { display: none !important; }
+        body.printing-qr > #qrTicket { display: block !important; width: 72mm; margin: auto; text-align: center; color: #000; }
+    }
+</style>
+<script>
+(() => {
+    // qr-code.js cũ mở thêm cửa sổ about:blank để in: thay bằng cửa sổ "giả" không làm gì
+    const noop = new Proxy(function () {}, {
+        get: (t, k) => k === Symbol.toPrimitive ? () => '' : noop,
+        apply: () => noop,
+        set: () => true
+    });
+    window.open = () => noop;
+
+    function printTableQR() {
+        const img = document.getElementById('qrCodeImage');
+        if (!img.getAttribute('src') || !img.complete) return alert('Mã QR chưa tạo xong, bạn đợi một chút.');
+        let ticket = document.getElementById('qrTicket');
+        if (!ticket) {
+            ticket = document.createElement('div');
+            ticket.id = 'qrTicket';
+            document.body.appendChild(ticket);
+        }
+        ticket.innerHTML = '<h2>COFFEE HOUSE</h2><h1></h1><img style="width:60mm"><p>Quét mã để gọi món</p>';
+        ticket.querySelector('h1').textContent = document.getElementById('qrTableName').textContent;
+        const copy = ticket.querySelector('img');
+        copy.onload = () => {
+            document.body.classList.add('printing-qr');
+            window.print();
+            document.body.classList.remove('printing-qr');
+        };
+        copy.src = img.src;
+    }
+    // chạy thêm bên cạnh chức năng sẵn có của hai nút
+    ['btnConfirmOpen', 'btnReprintOnly'].forEach(id =>
+        document.getElementById(id).addEventListener('click', printTableQR));
+})();
+</script>

@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Trạng thái đơn hàng - Bàn <%= tableId %></title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary-color: #ff9f1a;
+            --bg-color: #f8f9fa;
+            --text-dark: #2f3640;
+            --text-light: #718093;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: var(--bg-color);
+            margin: 0;
+            padding: 70px 0 30px;
+            color: var(--text-dark);
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            background: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 20px;
+            box-sizing: border-box;
+            z-index: 1000;
+        }
+
+        .header h2 {
+            margin: 0;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .back-btn {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            color: var(--text-dark);
+        }
+
+        .content-wrapper {
+            padding: 0 20px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .empty-state,
+        .order-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            color: #dfe4ea;
+            margin-bottom: 15px;
+        }
+
+        .order-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px dashed #eee;
+            padding-bottom: 15px;
+            margin-bottom: 15px;
+        }
+
+        .order-id {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: var(--primary-color);
+        }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f6fa;
+        }
+
+        .item-row:last-child {
+            border-bottom: none;
+        }
+
+        .item-name {
+            margin: 0;
+            font-weight: bold;
+            font-size: 1rem;
+            color: var(--text-dark);
+        }
+
+        .item-meta {
+            margin: 3px 0 0;
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .status-badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+        }
+
+        .status-dang-cho {
+            background: #eb4d4b;
+        }
+
+        .status-da-phuc-vu {
+            background: #20bf6b;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px dashed #eee;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .btn-cancel-item {
+            background: none;
+            border: none;
+            color: #eb4d4b;
+            cursor: pointer;
+            margin-left: 8px;
+            font-size: 1.1rem;
+        }
+
+        .btn-pay {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .payment-card {
+            text-align: center;
+        }
+
+        .payment-qr {
+            width: 240px;
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <button class="back-btn"
+                onclick="window.location.href='/menu?table=<%= tableId %>'">
+            <i class="fas fa-arrow-left"></i>
+        </button>
+
+        <h2>Trạng thái đơn hàng</h2>
+        <div style="width: 20px;"></div>
+    </div>
+
+    <div class="content-wrapper">
+        <% if (!orders || orders.length === 0) { %>
+            <div class="empty-state">
+                <i class="fas fa-receipt"></i>
+                <h3>Bàn chưa có đơn hàng</h3>
+                <p style="color: var(--text-light);">
+                    Bạn chưa đặt món nào, hoặc các món đã được thanh toán hoàn tất.
+                </p>
+                <button class="btn-pay"
+                        onclick="window.location.href='/chon-mon?table=<%= tableId %>'">
+                    Đến menu gọi món
+                </button>
+            </div>
+        <% } else { %>
+
+            <% orders.forEach(order => { %>
+                <div class="order-card">
+                    <div class="order-header">
+                        <span class="order-id">Mã đơn: #<%= order.id %></span>
+                        <span style="font-size: 0.85rem; color: var(--text-light);">
+                            <i class="far fa-clock"></i> Trạng thái đơn hàng
+                        </span>
+                    </div>
+
+                    <div class="items-list">
+                        <% if (order.items && order.items.length > 0) { %>
+                            <% order.items.forEach(item => {
+                                const statusClass =
+                                    item.status === 'đã phục vụ'
+                                        ? 'status-da-phuc-vu'
+                                        : 'status-dang-cho';
+                            %>
+                                <div class="item-row">
+                                    <div style="flex-grow: 1; padding-right: 15px;">
+                                        <p class="item-name">
+                                            <%= item.name %>
+                                            <span style="color: var(--primary-color);">
+                                                x<%= item.quantity %>
+                                            </span>
+                                        </p>
+
+                                        <p class="item-meta">
+                                            Size: <%= item.selected_size %>
+                                            <% if (item.sweetness_level) { %>
+                                                | Đường: <%= item.sweetness_level %>
+                                            <% } %>
+                                            <% if (item.ice_level) { %>
+                                                | Đá: <%= item.ice_level %>
+                                            <% } %>
+                                        </p>
+
+                                        <% if (item.toppings && item.toppings.length > 0) { %>
+                                            <p class="item-meta"
+                                               style="color: var(--primary-color);">
+                                                + Topping: <%= item.toppings.join(', ') %>
+                                            </p>
+                                        <% } %>
+                                    </div>
+
+                                    <div>
+                                        <span class="status-badge <%= statusClass %>">
+                                            <%= item.status %>
+                                        </span>
+
+                                        <% if (item.status === 'đang chờ') { %>
+                                            <button
+                                                onclick="cancelSingleItem(<%= item.id %>, <%= order.id %>)"
+                                                class="btn-cancel-item"
+                                                title="Hủy món này">
+                                                <i class="fas fa-times-circle"></i>
+                                            </button>
+                                        <% } %>
+                                    </div>
+                                </div>
+                            <% }) %>
+                        <% } else { %>
+                            <p style="text-align: center; color: #eb4d4b;">
+                                Đơn hàng này chưa có món.
+                            </p>
+                        <% } %>
+                    </div>
+
+                    <div class="total-row">
+                        <span>Tổng tiền tạm tính:</span>
+                        <span style="color: var(--primary-color);">
+                            <%= Number(order.total_amount).toLocaleString('vi-VN') %> đ
+                        </span>
+                    </div>
+                </div>
+            <% }) %>
+
+            <% if (outstandingTotal > 0) { %>
+                <div class="order-card payment-card">
+                    <h3>Thanh toán bằng VNPAY</h3>
+
+                    <p>
+                        Số tiền cần thanh toán:
+                        <strong style="color: var(--primary-color);">
+                            <%= Number(outstandingTotal).toLocaleString('vi-VN') %> đ
+                        </strong>
+                    </p>
+
+                    <img class="payment-qr" id="vnpQr" alt="Mã QR VNPAY" hidden>
+
+                    <p id="vnpNote">Đang tạo mã QR...</p>
+                    <p><a class="btn-pay" id="vnpLink" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none" hidden>Mở trang VNPAY</a></p>
+
+                    <% if (paymentRequested) { %>
+                        <p style="color: green;">
+                            Bạn đã báo nhân viên. Vui lòng chờ trong giây lát.
+                        </p>
+                    <% } else { %>
+                        <button class="btn-pay"
+                                onclick="reportPayment('<%= tableId %>')">
+                            Tôi đã thanh toán
+                        </button>
+                    <% } %>
+                </div>
+            <% } %>
+
+            <p style="text-align: center; color: var(--text-light); font-size: 0.85rem;">
+                <i class="fas fa-sync-alt"></i>
+                Bạn có thể tải lại trang để cập nhật trạng thái.
+            </p>
+        <% } %>
+    </div>
+
+    <script>
+        function cancelSingleItem(detailId, orderId) {
+            if (!confirm('Bạn có chắc chắn muốn hủy món này không?')) {
+                return;
+            }
+
+            fetch('/api/cancel-item', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ detailId, orderId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    window.location.reload();
+                } else {
+                    alert('Không thể hủy món: ' + data.message);
+                }
+            })
+            .catch(error => {
+                console.error('Lỗi:', error);
+                alert('Lỗi kết nối, vui lòng thử lại.');
+            });
+        }
+
+        // Hàm này cần có API POST /api/payment/request trong server.js.
+        function reportPayment(tableId) {
+            fetch('/api/payment/request', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tableId })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    alert('Đã báo nhân viên. Vui lòng chờ trong giây lát.');
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'Không gửi được thông báo.');
+                }
+            })
+            .catch(error => {
+                console.error('Lỗi:', error);
+                alert('Lỗi kết nối, vui lòng thử lại.');
+            });
+        }
+    </script>
+    <script>
+        // Mã QR động theo số tiền còn phải trả của bàn
+        if (document.getElementById('vnpQr')) {
+            fetch('/api/table-vnpay?table=' + encodeURIComponent(<%- JSON.stringify(String(tableId)).replace(/</g, '\\u003c') %>))
+                .then(async r => {
+                    const data = await r.json();
+                    if (!r.ok) throw new Error(data.message);
+                    const img = document.getElementById('vnpQr');
+                    img.src = data.qr;
+                    img.hidden = false;
+                    const link = document.getElementById('vnpLink');
+                    link.href = data.link;
+                    link.hidden = false;
+                    document.getElementById('vnpNote').textContent = 'Bấm nút bên dưới hoặc dùng máy khác quét mã.';
+                })
+                .catch(err => document.getElementById('vnpNote').textContent = err.message);
+        }
+    </script>
+</body>
+</html>

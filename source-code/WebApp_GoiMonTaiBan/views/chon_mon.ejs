@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Coffee House - Thực Đơn Bàn <%= tableId %></title>
+    
+    <!-- Link CSS Thư viện & File CSS đã tách -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/chon_mon.css">
+</head>
+<body>
+
+    <!-- Header ứng dụng -->
+    <div class="header">
+        <button class="back-btn" onclick="window.history.back()"><i class="fas fa-arrow-left"></i></button>
+        <h2>Bàn <%= tableId %> - Thực Đơn</h2>
+        <div style="width: 20px;"></div>
+    </div>
+
+    <!-- Thanh cuộn ngang Danh mục -->
+    <div class="category-scroll">
+        <% categories.forEach((cat, index) => { %>
+            <button class="cat-btn <%= index === 0 ? 'active' : '' %>" onclick="scrollToCategory('cat-<%= cat.id %>', this)"><%= cat.name %></button>
+        <% }) %>
+    </div>
+
+    <!-- Thanh tìm kiếm món dành cho khách -->
+    <div class="menu-search-wrap">
+        <input id="menuSearch" type="search" class="menu-search-input"
+               placeholder="Tìm món trong thực đơn..." aria-label="Tìm món trong thực đơn">
+    </div>
+    <p id="menuSearchEmpty" class="menu-search-empty" style="display:none;">
+        Không tìm thấy món phù hợp.
+    </p>
+
+    <!-- Danh sách Món ăn theo Danh mục -->
+    <% categories.forEach(cat => { %>
+        <div class="menu-section" id="cat-<%= cat.id %>">
+            <h3 class="category-title"><%= cat.name %></h3>
+            <% 
+                const productsInCat = products.filter(p => p.category_id === cat.id);
+                productsInCat.forEach(product => { 
+            %>
+                <div class="product-card">
+                    <img src="/images/<%= product.image_url %>" class="product-img" onerror="this.src='https://via.placeholder.com/80?text=No+Image'">
+                    <div class="product-info">
+                        <h4 class="product-name"><%= product.name %></h4>
+                        <p class="product-price"><%= Number(product.price_m).toLocaleString('vi-VN') %> đ</p>
+                    </div>
+                    <!-- Sử dụng dữ liệu data-attributes an toàn -->
+                    <button class="add-btn" 
+                            data-id="<%= product.id %>" 
+                            data-name="<%= product.name %>" 
+                            data-category="<%= product.category_id %>"
+                            data-pricem="<%= product.price_m %>" 
+                            data-pricel="<%= product.price_l || '' %>"
+                            onclick="openOptionsModal(this)">
+                        <i class="fas fa-plus"></i>
+                    </button>
+                </div>
+            <% }) %>
+        </div>
+    <% }) %>
+
+    <!-- Thanh Giỏ hàng Nổi dưới đáy -->
+    <div class="floating-cart" id="floatingCart">
+        <div class="cart-info">
+            <i class="fas fa-shopping-basket fs-4"></i>
+            <span class="cart-badge" id="cartCount">0</span>
+            <span class="cart-total" id="cartTotal">0 đ</span>
+        </div>
+        <button class="checkout-btn" onclick="goToCheckout()">Tiếp tục <i class="fas fa-chevron-right ms-1"></i></button>
+    </div>
+
+    <!-- MODAL 1: BOTTOM SHEET TÙY CHỌN SẢN PHẨM -->
+    <div class="modal-overlay" id="modalOverlay" onclick="closeOptionsModal()"></div>
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="bs-header">
+            <div>
+                <h3 class="bs-title" id="bsName">Tên Món</h3>
+                <div class="bs-price" id="bsPrice">0 đ</div>
+            </div>
+            <button class="close-modal" onclick="closeOptionsModal()"><i class="fas fa-times"></i></button>
+        </div>
+
+        <div id="drinkOptions">
+            <div class="option-group" id="optSizeGroup">
+                <div class="option-title">Chọn Size *</div>
+                <div class="pill-group">
+                    <label class="pill-label">
+                        <input type="radio" name="optSize" value="M" checked onchange="updateModalPrice()">
+                        <div class="pill-btn">Size M</div>
+                    </label>
+                    <label class="pill-label" id="optSizeLContainer" style="display: none;">
+                        <input type="radio" name="optSize" value="L" onchange="updateModalPrice()">
+                        <div class="pill-btn">Size L (+<span id="diffPriceL">0</span>đ)</div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="option-group">
+                <div class="option-title">Lượng đường</div>
+                <div class="pill-group">
+                    <label class="pill-label"><input type="radio" name="optSugar" value="100%" checked><div class="pill-btn">100%</div></label>
+                    <label class="pill-label"><input type="radio" name="optSugar" value="75%"><div class="pill-btn">75%</div></label>
+                    <label class="pill-label"><input type="radio" name="optSugar" value="50%"><div class="pill-btn">50%</div></label>
+                    <label class="pill-label"><input type="radio" name="optSugar" value="25%"><div class="pill-btn">25%</div></label>
+                    <label class="pill-label"><input type="radio" name="optSugar" value="0%"><div class="pill-btn">0%</div></label>
+                </div>
+            </div>
+
+            <div class="option-group">
+                <div class="option-title">Lượng đá</div>
+                <div class="pill-group">
+                    <label class="pill-label"><input type="radio" name="optIce" value="vừa" checked><div class="pill-btn">Vừa</div></label>
+                    <label class="pill-label"><input type="radio" name="optIce" value="nhiều đá"><div class="pill-btn">Nhiều đá</div></label>
+                    <label class="pill-label"><input type="radio" name="optIce" value="ít đá"><div class="pill-btn">Ít đá</div></label>
+                    <label class="pill-label"><input type="radio" name="optIce" value="không đá"><div class="pill-btn">Không đá</div></label>
+                </div>
+            </div>
+
+            <div class="option-group">
+                <div class="option-title">Topping thêm (Tối đa 4 loại)</div>
+                <p id="toppingSuggestion" class="topping-suggestion" aria-live="polite"></p>
+                <div class="topping-grid">
+                    <% toppings.forEach(t => { %>
+                        <label class="topping-label">
+                            <input type="checkbox" name="optTopping" value="<%= t.id %>" data-name="<%= t.name %>" data-price="<%= t.price %>" onchange="handleToppingSelect(this)">
+                            <div class="topping-card">
+                                <img src="/images/<%= t.image_url || 'topping-default.png' %>" onerror="this.src='https://via.placeholder.com/60?text=Topping'">
+                                <div class="t-name"><%= t.name %></div>
+                                <div class="t-price">+<%= Number(t.price).toLocaleString('vi-VN') %>đ</div>
+                            </div>
+                        </label>
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+
+        <div class="quantity-control">
+            <button class="q-btn" onclick="changeQuantity(-1)"><i class="fas fa-minus"></i></button>
+            <span class="q-num" id="modalQuantity">1</span>
+            <button class="q-btn" onclick="changeQuantity(1)"><i class="fas fa-plus"></i></button>
+        </div>
+        <button class="confirm-btn" onclick="confirmAddToCart()">Thêm vào giỏ - <span id="bsTotalBtn">0 đ</span></button>
+    </div>
+
+    <!-- MODAL 2: POPUP XEM VÀ CHỈNH SỬA GIỎ HÀNG TẠI TRANG -->
+    <div class="modal-overlay" id="cartOverlay" onclick="closeCartModal()"></div>
+    <div class="bottom-sheet cart-sheet-z" id="cartSheet" style="background: #fff;">
+        <div class="bs-header">
+            <div>
+                <h3 class="bs-title"><i class="fas fa-shopping-cart text-warning me-2"></i>Giỏ hàng của bạn</h3>
+                <p class="text-muted small mb-0" style="font-size: 0.8rem; margin-top: 4px;">Kiểm tra hoặc dọn bớt món ăn nếu chọn nhầm</p>
+            </div>
+            <button class="close-modal" onclick="closeCartModal()"><i class="fas fa-times"></i></button>
+        </div>
+
+        <!-- Danh sách hàng hóa trong giỏ hàng sinh tự động -->
+        <div id="cartItemsList" style="max-height: 40vh; overflow-y: auto; margin-bottom: 20px;"></div>
+
+        <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 1.1rem; margin-bottom: 20px; padding-top: 10px; border-top: 1px dashed #eee;">
+            <span>Tổng số tiền:</span>
+            <span style="color: var(--primary-color);" id="popupCartTotal">0 đ</span>
+        </div>
+
+        <button class="confirm-btn" onclick="sendOrderToBackend('<%= tableId %>')">
+            <i class="fas fa-paper-plane me-2"></i> GỬI ĐƠN ĐẶT MÓN
+        </button>
+    </div>
+
+    <!-- Gọi tệp JavaScript ngoài -->
+    <script src="/js/chon_mon.js"></script>
+    <%- include('partials/chatbox') %>
+    <style>
+        body #cb-open { top: 8px; right: 16px; bottom: auto; padding: 8px 14px; }
+        body #cb { top: 58px; right: 16px; bottom: auto; }
+
+        /* Điện thoại: chỉ hiện biểu tượng để không đè lên tiêu đề */
+        @media (max-width: 600px) {
+            body #cb-open { font-size: 0; right: 8px; padding: 8px 10px; }
+            body #cb-open::before { content: "☕"; font-size: 18px; }
+            body #cb { left: 8px; right: 8px; width: auto; }
+        }
+    </style>
+</body>
+</html>
